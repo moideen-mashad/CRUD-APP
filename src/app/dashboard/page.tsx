@@ -20,76 +20,82 @@ export default function DashboardPage() {
     const [editingProject, setEditingProject] = useState<Project | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
-    const fetchData = async () => {
+    const fetchData = () => {
         setIsLoading(true);
-        try {
-            const [tasksRes, projectsRes] = await Promise.all([
-                getTasks(),
-                getProjects(),
-            ]);
-            setTasks(tasksRes.data);
-            setProjects(projectsRes.data);
-        } catch (error) {
-            console.error("Error fetching data:", error);
-        } finally {
-            setIsLoading(false);
-        }
+        Promise.all([
+            getTasks(),
+            getProjects(),
+        ])
+            .then(([tasksRes, projectsRes]) => {
+                setTasks(tasksRes.data);
+                setProjects(projectsRes.data);
+            })
+            .catch((error) => {
+                console.error("Error fetching data:", error);
+            })
+            .finally(() => {
+                setIsLoading(false);
+            });
     };
 
     useEffect(() => {
         fetchData();
     }, []);
 
-    const handleCreateOrUpdate = async (data: Partial<Task>) => {
-        try {
-            if (editingTask) {
-                await updateTask(editingTask.id, data);
-            } else {
-                await createTask(data);
-            }
-            fetchData();
-            setIsFormOpen(false);
-            setEditingTask(null);
-        } catch (error) {
-            console.error("Error saving task:", error);
-        }
+    const handleCreateOrUpdate = (data: Partial<Task>) => {
+        const operation = editingTask
+            ? updateTask(editingTask.id, data)
+            : createTask(data);
+
+        operation
+            .then(() => {
+                fetchData();
+                setIsFormOpen(false);
+                setEditingTask(null);
+            })
+            .catch((error) => {
+                console.error("Error saving task:", error);
+            });
     };
 
-    const handleProjectCreateOrUpdate = async (data: Partial<Project>) => {
-        try {
-            if (editingProject) {
-                await updateProject(editingProject.id, data);
-            } else {
-                await createProject(data);
-            }
-            fetchData();
-            setIsProjectFormOpen(false);
-            setEditingProject(null);
-        } catch (error) {
-            console.error("Error saving project:", error);
-        }
+    const handleProjectCreateOrUpdate = (data: Partial<Project>) => {
+        const operation = editingProject
+            ? updateProject(editingProject.id, data)
+            : createProject(data);
+
+        operation
+            .then(() => {
+                fetchData();
+                setIsProjectFormOpen(false);
+                setEditingProject(null);
+            })
+            .catch((error) => {
+                console.error("Error saving project:", error);
+            });
     };
 
-    const handleDelete = async (id: string) => {
+    const handleDelete = (id: string) => {
         if (confirm("Are you sure you want to delete this task?")) {
-            try {
-                await deleteTask(id);
-                fetchData();
-            } catch (error) {
-                console.error("Error deleting task:", error);
-            }
+            deleteTask(id)
+                .then(() => {
+                    fetchData();
+                })
+                .catch((error) => {
+                    console.error("Error deleting task:", error);
+                });
         }
     };
 
-    const handleProjectDelete = async (id: string) => {
+    const handleProjectDelete = (id: string) => {
         if (confirm("Are you sure? Deleting this project may affect its tasks.")) {
-            try {
-                await deleteProject(id);
-                if (selectedProjectId === id) setSelectedProjectId("");
-                fetchData();
-            } catch (error) {
-                console.error("Error deleting project:", error);
-            }
+            deleteProject(id)
+                .then(() => {
+                    if (selectedProjectId === id) setSelectedProjectId("");
+                    fetchData();
+                })
+                .catch((error) => {
+                    console.error("Error deleting project:", error);
+                });
         }
     };
 
